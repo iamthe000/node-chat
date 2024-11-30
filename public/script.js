@@ -1,68 +1,60 @@
-const socket = io();
-
-// DOM要素取得
-const authContainer = document.getElementById('auth-container');
-const chatContainer = document.getElementById('chat-container');
-const passwordInput = document.getElementById('password');
-const authBtn = document.getElementById('auth-btn');
-const authError = document.getElementById('auth-error');
-
-const messagesDiv = document.getElementById('messages');
-const userInput = document.getElementById('user');
-const messageInput = document.getElementById('message');
-const sendBtn = document.getElementById('send-btn');
-
-// メッセージを追加
-function addMessage({ user, message, timestamp }) {
-  const messageDiv = document.createElement('div');
-  messageDiv.classList.add('message');
-  messageDiv.innerHTML = `<span class="user">${user}:</span> ${message} <small>${new Date(timestamp).toLocaleTimeString()}</small>`;
-  messagesDiv.appendChild(messageDiv);
-  messagesDiv.scrollTop = messagesDiv.scrollHeight;
-}
+let isAuthenticated = false;
 
 // パスワード認証
-authBtn.addEventListener('click', () => {
-  const password = passwordInput.value.trim();
-  socket.emit('authenticate', password);
+document.getElementById('auth-btn').addEventListener('click', async () => {
+  const password = document.getElementById('password').value;
 
-  socket.on('authenticated', (isAuthenticated) => {
-    if (isAuthenticated) {
-      authContainer.style.display = 'none';
-      chatContainer.style.display = 'block';
-    } else {
-      authError.style.display = 'block';
-    }
+  const response = await fetch('/api/authenticate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
   });
+
+  const result = await response.json();
+
+  if (result.authenticated) {
+    isAuthenticated = true;
+    document.getElementById('auth-container').style.display = 'none';
+    document.getElementById('chat-container').style.display = 'block';
+    fetchMessages();
+  } else {
+    document.getElementById('auth-error').style.display = 'block';
+  }
 });
 
-// 初期履歴を受信
-socket.on('history', (history) => {
+// メッセージ取得
+async function fetchMessages() {
+  const response = await fetch('/api/messages');
+  const messages = await response.json();
+
+  const messagesDiv = document.getElementById('messages');
   messagesDiv.innerHTML = '';
-  history.forEach(addMessage);
-});
+  messages.forEach((msg) => {
+    const messageDiv = document.createElement('div');
+    messageDiv.innerHTML = `<strong>${msg.user}</strong>: ${msg.message} <small>${new Date(msg.timestamp).toLocaleTimeString()}</small>`;
+    messagesDiv.appendChild(messageDiv);
+  });
+}
 
-// 新しいメッセージを受信
-socket.on('message', (message) => {
-  addMessage(message);
-});
+// メッセージ送信
+document.getElementById('send-btn').addEventListener('click', async () => {
+  if (!isAuthenticated) return;
 
-// メッセージ送信処理
-function sendMessage() {
-  const user = userInput.value.trim();
-  const message = messageInput.value.trim();
+  const user = document.getElementById('user').value;
+  const message = document.getElementById('message').value;
 
   if (!user || !message) {
-    alert('Please enter both your name and a message.');
+    alert('Both fields are required');
     return;
   }
 
-  socket.emit('newMessage', { user, message });
-  messageInput.value = '';
-}
+  const response = await fetch('/api/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user, message }),
+  });
 
-// イベントリスナー
-sendBtn.addEventListener('click', sendMessage);
-messageInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') sendMessage();
+  const newMessage = await response.json();
+  fetchMessages();
+  document.getElementById('message').value = '';
 });
