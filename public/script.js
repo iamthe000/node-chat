@@ -44,7 +44,7 @@ document.getElementById('send-btn').addEventListener('click', async () => {
   const message = document.getElementById('message').value;
 
   if (!user || !message) {
-    alert('Both fields are required');
+    alert('両方のフィールドを入力してください');
     return;
   }
 
