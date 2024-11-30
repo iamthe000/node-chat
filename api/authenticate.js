@@ -1,5 +1,5 @@
 export default function handler(req, res) {
-  const CHAT_PASSWORD = 'securepassword'; // パスワードを設定
+  const CHAT_PASSWORD = process.env.CHAT_PASSWORD || 'securepassword'; // パスワードを環境変数から取得
 
   if (req.method === 'POST') {
     const { password } = req.body;
