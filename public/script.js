@@ -1,4 +1,5 @@
 let isAuthenticated = false;
+let authToken = null;
 
 // パスワード認証
 document.getElementById('auth-btn').addEventListener('click', async () => {
@@ -14,6 +15,7 @@ document.getElementById('auth-btn').addEventListener('click', async () => {
 
   if (result.authenticated) {
     isAuthenticated = true;
+    authToken = result.token;
     document.getElementById('auth-container').style.display = 'none';
     document.getElementById('chat-container').style.display = 'block';
     fetchMessages();
@@ -24,14 +26,20 @@ document.getElementById('auth-btn').addEventListener('click', async () => {
 
 // メッセージ取得
 async function fetchMessages() {
-  const response = await fetch('/api/messages');
+  const response = await fetch('/api/messages', {
+    headers: { 'Authorization': `Bearer ${authToken}` },
+  });
   const messages = await response.json();
 
   const messagesDiv = document.getElementById('messages');
   messagesDiv.innerHTML = '';
   messages.forEach((msg) => {
     const messageDiv = document.createElement('div');
-    messageDiv.innerHTML = `<strong>${msg.user}</strong>: ${msg.message} <small>${new Date(msg.timestamp).toLocaleTimeString()}</small>`;
+    const userEl = document.createElement('strong');
+    userEl.textContent = msg.user;
+    const timeEl = document.createElement('small');
+    timeEl.textContent = new Date(msg.timestamp).toLocaleTimeString();
+    messageDiv.append(userEl, `: ${msg.message} `, timeEl);
     messagesDiv.appendChild(messageDiv);
   });
 }
@@ -50,7 +58,7 @@ document.getElementById('send-btn').addEventListener('click', async () => {
 
   const response = await fetch('/api/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
     body: JSON.stringify({ user, message }),
   });
 
